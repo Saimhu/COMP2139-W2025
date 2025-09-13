@@ -1,0 +1,8 @@
+@model WebApplication1.Models.Project
+<h1>Create Project</h1>
+<form asp-action="Create" method="post">
+    <input asp-for="Name" placeholder="Name" /><br/>
+    <input asp-for="Description" placeholder="Description" /><br/>
+    <input asp-for="Status" placeholder="Status" /><br/>
+    <button type="submit">Save</button>
+</form>
