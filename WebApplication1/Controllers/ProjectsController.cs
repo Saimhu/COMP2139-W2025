@@ -1,40 +1,96 @@
 using Microsoft.AspNetCore.Mvc;
-using WebApplication1.Models;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using WebApplication1.Data;     // <-- was YourApp.Data
+using WebApplication1.Models;   // <-- add this
 
 namespace WebApplication1.Controllers
 {
     public class ProjectsController : Controller
     {
-        private static readonly List<Project> _projects = new()
-        {
-            new Project { Id = 1, Name = "Sample Project", Description = "Test project", Status = "Active" }
-        };
+        private readonly ApplicationDbContext _db;
+        public ProjectsController(ApplicationDbContext db) => _db = db;
 
-        public IActionResult Index()
+        // GET: /Projects
+        public async Task<IActionResult> Index()
         {
-            return View(_projects);
+            var projects = await _db.Projects
+                .AsNoTracking()
+                .ToListAsync();
+            return View(projects);
         }
 
-        public IActionResult Details(int id)
+        // GET: /Projects/Details/5
+        public async Task<IActionResult> Details(int id)
         {
-            var proj = _projects.FirstOrDefault(p => p.Id == id);
-            if (proj == null) return NotFound();
-            return View(proj);
+            var project = await _db.Projects
+                .Include(p => p.Tasks)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (project == null) return NotFound();
+            return View(project);
         }
 
-        public IActionResult Create()
-        {
-            return View(new Project());
-        }
+        // GET: /Projects/Create
+        [HttpGet]
+        public IActionResult Create() => View(new Project());
 
+        // POST: /Projects/Create
         [HttpPost]
-        public IActionResult Create(Project p)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("Name,Description,Status")] Project project)
         {
-            p.Id = _projects.Max(x => x.Id) + 1;
-            _projects.Add(p);
-            return RedirectToAction("Index");
+            if (!ModelState.IsValid) return View(project);
+            _db.Projects.Add(project);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: /Projects/Edit/5
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var project = await _db.Projects.FindAsync(id);
+            if (project == null) return NotFound();
+            return View(project);
+        }
+
+        // POST: /Projects/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,Status")] Project project)
+        {
+            if (id != project.Id) return BadRequest();
+            if (!ModelState.IsValid) return View(project);
+
+            _db.Update(project);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: /Projects/Delete/5
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var project = await _db.Projects
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
+            if (project == null) return NotFound();
+            return View(project);
+        }
+
+        // POST: /Projects/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var project = await _db.Projects.FindAsync(id);
+            if (project != null)
+            {
+                _db.Projects.Remove(project);
+                await _db.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Index));
         }
     }
 }
