@@ -17,5 +17,11 @@ namespace WebApplication1.Models
         public string Status { get; set; }   // <-- add this
 
         public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
-    }
+        
+            public DateTime? StartDate { get; set; }        // Start date
+            public DateTime? EndDate { get; set; }          // End date
+        }
+    
+
+
 }
