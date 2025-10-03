@@ -1,0 +1,22 @@
+@model IEnumerable<WebApplication1.Models.ProjectTask>
+@{ ViewData["Title"] = "Tasks"; var projectId = (int)ViewBag.ProjectId; }
+<h2>Tasks for Project @projectId</h2>
+
+<p><a class="btn btn-primary" asp-action="Create" asp-route-projectId="@projectId">New Task</a></p>
+
+<table class="table">
+  <thead><tr><th>Title</th><th></th></tr></thead>
+  <tbody>
+  @foreach (var t in Model)
+  {
+    <tr>
+      <td>@t.Title</td>
+      <td class="text-end">
+        <a asp-action="Details" asp-route-id="@t.ProjectTaskId">Details</a> |
+        <a asp-action="Edit"    asp-route-id="@t.ProjectTaskId">Edit</a> |
+        <a asp-action="Delete"  asp-route-id="@t.ProjectTaskId">Delete</a>
+      </td>
+    </tr>
+  }
+  </tbody>
+</table>

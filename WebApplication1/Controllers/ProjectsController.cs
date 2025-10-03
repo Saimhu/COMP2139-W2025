@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using WebApplication1.Data;     // <-- was YourApp.Data
-using WebApplication1.Models;   // <-- add this
+using WebApplication1.Data;
+using WebApplication1.Models;
 
 namespace WebApplication1.Controllers
 {
@@ -23,25 +23,32 @@ namespace WebApplication1.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var project = await _db.Projects
-                .Include(p => p.Tasks)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == id);
-
             if (project == null) return NotFound();
             return View(project);
         }
 
         // GET: /Projects/Create
         [HttpGet]
-        public IActionResult Create() => View(new Project());
+        public IActionResult Create()
+        {
+            return View(new Project());
+        }
 
         // POST: /Projects/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Name,Description,Status")] Project project)
+        public async Task<IActionResult> Create([Bind("Id,Name,Description,Status,StartDate,EndDate")] Project project)
         {
             if (!ModelState.IsValid) return View(project);
-            _db.Projects.Add(project);
+
+            if (project.StartDate.HasValue)
+                project.StartDate = DateTime.SpecifyKind(project.StartDate.Value, DateTimeKind.Utc);
+            if (project.EndDate.HasValue)
+                project.EndDate = DateTime.SpecifyKind(project.EndDate.Value, DateTimeKind.Utc);
+
+            _db.Add(project);
             await _db.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
@@ -58,13 +65,26 @@ namespace WebApplication1.Controllers
         // POST: /Projects/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,Status")] Project project)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,Status,StartDate,EndDate")] Project project)
         {
             if (id != project.Id) return BadRequest();
             if (!ModelState.IsValid) return View(project);
 
-            _db.Update(project);
-            await _db.SaveChangesAsync();
+            if (project.StartDate.HasValue)
+                project.StartDate = DateTime.SpecifyKind(project.StartDate.Value, DateTimeKind.Utc);
+            if (project.EndDate.HasValue)
+                project.EndDate = DateTime.SpecifyKind(project.EndDate.Value, DateTimeKind.Utc);
+
+            try
+            {
+                _db.Update(project);
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!await _db.Projects.AnyAsync(p => p.Id == id)) return NotFound();
+                else throw;
+            }
             return RedirectToAction(nameof(Index));
         }
 
@@ -72,9 +92,7 @@ namespace WebApplication1.Controllers
         [HttpGet]
         public async Task<IActionResult> Delete(int id)
         {
-            var project = await _db.Projects
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == id);
+            var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
             if (project == null) return NotFound();
             return View(project);
         }
